@@ -1,0 +1,36 @@
+name: Build APK
+
+on:
+  push:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Unzip and build
+        run: |
+          set -e
+          ZIP=$(find . -maxdepth 1 -iname "*.zip" | head -n 1)
+          echo "Архив: $ZIP"
+          unzip -o "$ZIP" -d extracted
+          ROOT=$(dirname "$(find extracted -name "settings.gradle.kts" | head -n 1)")
+          echo "Корень проекта: $ROOT"
+          cd "$ROOT"
+          chmod +x gradlew || true
+          ./gradlew assembleDebug --no-daemon
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: MicroAI-apk
+          path: "**/app/build/outputs/apk/debug/*.apk"
